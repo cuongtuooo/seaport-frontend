@@ -1,0 +1,193 @@
+:root {
+    --gap: 24px;
+    --radius: 14px;
+    --card-bg: #fff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #eef2f7;
+    --chip-bg: #eef5ff;
+    --chip: #175cd3;
+    --shadow: 0 8px 30px rgba(2, 6, 23, 0.06);
+    --shadow-hover: 0 14px 40px rgba(2, 6, 23, 0.1);
+}
+
+/* Ẩn grid cũ */
+.homepage-container {
+    .customize-row {
+        display: none;
+    }
+
+    .ant-tabs-nav {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #fff;
+        margin-bottom: 12px;
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: var(--shadow);
+    }
+}
+
+/* Danh sách dọc */
+.product-vertical {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+
+    .product-block {
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        box-shadow: var(--shadow);
+        transition: box-shadow .25s ease, transform .25s ease;
+
+        &:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .ant-row {
+            align-items: center;
+        }
+
+        /* Chữ nhỏ gọn giống ảnh 2 */
+          .product-title {
+              color: var(--text);
+              font-size: 14px;
+              /* ↓ nhỏ hơn */
+              font-weight: 400;
+              /* ↓ nhẹ hơn chút */
+              line-height: 1.4;
+              margin: 0 0 8px;
+              text-transform: none;
+              /* bỏ viết HOA toàn bộ nếu muốn */
+          }
+
+        .product-image {
+            text-align: center;
+
+            img {
+                width: 100%;
+                height: auto;
+                object-fit: contain;
+                max-width: 440px;
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                background: #f8fafc;
+                padding: 10px;
+            }
+        }
+
+        .product-desc {
+            color: var(--muted);
+            font-size: 16px;
+            line-height: 1.7;
+
+            /* Nhãn kiểu "chip" khi dùng <strong>Label</strong> Nội dung */
+            strong,
+            b {
+                display: inline-block;
+                background: var(--chip-bg);
+                color: var(--chip);
+                font-weight: 700;
+                padding: 3px 8px;
+                border-radius: 8px;
+                margin-right: 8px;
+                margin-bottom: 6px;
+            }
+
+            p {
+                margin: 0 0 10px;
+            }
+
+            ul {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+            }
+
+            li {
+                display: flex;
+                gap: 10px;
+                align-items: flex-start;
+                margin: 8px 0;
+            }
+
+            li::before {
+                content: "•";
+                font-size: 18px;
+                line-height: 1;
+                color: var(--chip);
+                margin-top: 2px;
+            }
+
+            /* Bảng (nếu desc có <table>) */
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 6px;
+
+                th,
+                td {
+                    border: 1px solid var(--border);
+                    padding: 8px 10px;
+                }
+
+                th {
+                    background: #f6f8fb;
+                    text-align: left;
+                    color: var(--text);
+                }
+            }
+        }
+    }
+
+    /* Responsive + đổi thứ tự cột cho mobile */
+    @media (max-width: 991px) {
+        .product-block {
+            padding: 18px;
+        }
+
+        .product-block .product-title {
+            font-size: 18px !important;
+            line-height: 1.6;
+        }
+
+        .product-block .product-image img {
+            max-width: 380px;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .product-block {
+            padding: 16px;
+        }
+
+        .product-block .product-title {
+            font-size: 16px !important;
+            line-height: 1.6;
+        }
+
+        /* ưu tiên: ảnh -> title -> desc */
+        .product-block .col-center {
+            order: 1;
+        }
+
+        .product-block .col-left {
+            order: 2;
+            margin-top: 10px;
+        }
+
+        .product-block .col-right {
+            order: 3;
+            margin-top: 6px;
+        }
+
+        .product-block .product-image img {
+            max-width: 100%;
+        }
+    }
+}

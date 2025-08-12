@@ -1,0 +1,371 @@
+import { useEffect, useState } from 'react';
+import {
+    App,
+    Col, Divider, Form, Image, Input,
+    InputNumber, Modal, Row, Select, Upload
+} from 'antd';
+import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
+import type { FormProps } from 'antd';
+import {getMenusAPI, updateNewspostAPI, uploadFileAPI } from '@/services/api';
+import type { GetProp, UploadFile, UploadProps } from 'antd';
+import { MAX_UPLOAD_IMAGE_SIZE } from '@/services/helper';
+import { UploadChangeParam } from 'antd/es/upload';
+import { UploadRequestOption as RcCustomRequestOptions } from 'rc-upload/lib/interface';
+import { v4 as uuidv4 } from 'uuid';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
+
+
+type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
+
+type UserUploadType = "image" | "slider";
+
+interface IProps {
+    openModalUpdate: boolean;
+    setOpenModalUpdate: (v: boolean) => void;
+    refreshTable: () => void;
+    dataUpdate: INewsPost | null;
+    setDataUpdate: (v: INewsPost | null) => void;
+}
+
+type FieldType = {
+    _id: string;
+    name:string;
+    mainText: string;
+    menu: string;
+    image: string;
+};
+const quillModules = {
+    toolbar: [
+        [{ header: [1, 2, 3, false] }],
+        ['bold', 'italic', 'underline'],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        ['link', 'image'],
+        ['clean'],
+    ],
+};
+
+const UpdateNewspost = (props: IProps) => {
+    const {
+        openModalUpdate, setOpenModalUpdate, refreshTable,
+        dataUpdate, setDataUpdate
+    } = props;
+    const { message, notification } = App.useApp();
+    const [form] = Form.useForm();
+
+    const [isSubmit, setIsSubmit] = useState(false);
+
+    const [listMenu, setListMenu] = useState<{
+        label: string;
+        value: string;
+    }[]>([]);
+
+    const [loadingThumbnail, setLoadingThumbnail] = useState<boolean>(false);
+    const [loadingSlider, setLoadingSlider] = useState<boolean>(false);
+
+    const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+    const [previewImage, setPreviewImage] = useState<string>('');
+
+    const [fileListThumbnail, setFileListThumbnail] = useState<UploadFile[]>([]);
+    const [fileListSlider, setFileListSlider] = useState<UploadFile[]>([]);
+
+    useEffect(() => {
+        const fetchMenu = async () => {
+            const res = await getMenusAPI();
+            if (res && res.data?.result) {
+                const d = res.data.result.map(item => {
+                    return { label: item.name, value: item._id }
+                })
+                setListMenu(d);
+            }
+        }
+        fetchMenu();
+    }, [])
+
+    useEffect(() => {
+        if (dataUpdate) {
+            const arrThumbnail = [
+                {
+                    uid: uuidv4(),
+                    name: dataUpdate.image,
+                    status: 'done',
+                    url: `${import.meta.env.VITE_BACKEND_URL}/images/newspost/${dataUpdate.image}`,
+                }
+            ]
+
+            // const arrSlider = dataUpdate?.slider?.map(item => {
+            //     return {
+            //         uid: uuidv4(),
+            //         name: item,
+            //         status: 'done',
+            //         url: `${import.meta.env.VITE_BACKEND_URL}/images/Newspost/${item}`,
+            //     }
+            // })
+
+            form.setFieldsValue({
+                _id: dataUpdate._id,
+                name:dataUpdate.name,
+                mainText: dataUpdate.mainText,
+                // price: dataUpdate.price,
+                // @ts-ignore
+                menu: dataUpdate.menu && typeof dataUpdate.menu === 'object'? dataUpdate.menu._id: dataUpdate.menu, 
+                // quantity: dataUpdate.quantity,
+                image: arrThumbnail,
+                // slider: arrSlider
+            })
+
+            setFileListThumbnail(arrThumbnail as any);
+            // setFileListSlider(arrSlider as any);
+        }
+    }, [dataUpdate])
+
+    const onFinish: FormProps<FieldType>['onFinish'] = async (values) => {
+        setIsSubmit(true)
+
+        const { _id, name, mainText, menu } = values;
+        const image = fileListThumbnail?.[0]?.name ?? "";
+        const slider = fileListSlider?.map(item => item.name) ?? [];
+        const res = await updateNewspostAPI(
+            _id,
+            name,
+            mainText,
+            image,
+            menu
+        );
+        if (res && res.data) {
+            message.success('Cập nhật Newspost thành công');
+            form.resetFields();
+            setFileListSlider([]);
+            setFileListThumbnail([]);
+            setDataUpdate(null);
+            setOpenModalUpdate(false);
+            refreshTable();
+        } else {
+            notification.error({
+                message: 'Đã có lỗi xảy ra',
+                description: res.message
+            })
+        }
+
+        setIsSubmit(false)
+    };
+
+    const getBase64 = (file: FileType): Promise<string> => {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = (error) => reject(error);
+        });
+    }
+
+    const beforeUpload = (file: FileType) => {
+        const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
+        if (!isJpgOrPng) {
+            message.error('You can only upload JPG/PNG file!');
+        }
+        const isLt2M = file.size / 1024 / 1024 < MAX_UPLOAD_IMAGE_SIZE;
+        if (!isLt2M) {
+            message.error(`Image must smaller than ${MAX_UPLOAD_IMAGE_SIZE}MB!`);
+        }
+        return isJpgOrPng && isLt2M || Upload.LIST_IGNORE;
+    };
+
+
+    const handlePreview = async (file: UploadFile) => {
+        if (!file.url && !file.preview) {
+            file.preview = await getBase64(file.originFileObj as FileType);
+        }
+
+        setPreviewImage(file.url || (file.preview as string));
+        setPreviewOpen(true);
+    };
+
+    const handleRemove = async (file: UploadFile, type: UserUploadType) => {
+        if (type === 'image') {
+            setFileListThumbnail([])
+        }
+        if (type === 'slider') {
+            const newSlider = fileListSlider.filter(x => x.uid !== file.uid);
+            setFileListSlider(newSlider);
+        }
+    };
+
+
+    const handleChange = (info: UploadChangeParam, type: UserUploadType) => {
+        if (info.file.status === 'uploading') {
+            type === "slider" ? setLoadingSlider(true) : setLoadingThumbnail(true);
+            return;
+        }
+
+        if (info.file.status === 'done') {
+            // Get this url from response in real world.
+            type === "slider" ? setLoadingSlider(false) : setLoadingThumbnail(false);
+        }
+    };
+
+
+    const handleUploadFile = async (options: RcCustomRequestOptions, type: UserUploadType) => {
+        const { onSuccess } = options;
+        const file = options.file as UploadFile;
+        const res = await uploadFileAPI(file, "newspost");
+
+        if (res && res.data) {
+            const uploadedFile: any = {
+                uid: file.uid,
+                name: res.data.fileName,
+                status: 'done',
+                url: `${import.meta.env.VITE_BACKEND_URL}/images/newspost/${res.data.fileName}`
+            }
+            if (type === "image") {
+                setFileListThumbnail([{ ...uploadedFile }])
+            } else {
+                setFileListSlider((prevState) => [...prevState, { ...uploadedFile }])
+            }
+
+            if (onSuccess)
+                onSuccess('ok')
+        } else {
+            message.error(res.message)
+        }
+    };
+
+    const normFile = (e: any) => {
+        if (Array.isArray(e)) {
+            return e;
+        }
+        return e?.fileList;
+    };
+
+    return (
+        <>
+
+            <Modal
+                title="Cập nhật Newspost"
+                open={openModalUpdate}
+                onOk={() => { form.submit() }}
+                onCancel={() => {
+                    form.resetFields();
+                    setFileListSlider([]);
+                    setFileListThumbnail([]);
+                    setDataUpdate(null);
+                    setOpenModalUpdate(false);
+                }}
+                destroyOnClose={true}
+                okButtonProps={{ loading: isSubmit }}
+                okText={"Cập nhật"}
+                cancelText={"Hủy"}
+                confirmLoading={isSubmit}
+                width={"50vw"}
+                maskClosable={false}
+            >
+                <Divider />
+
+                <Form
+                    form={form}
+                    name="form-create-Newspost"
+                    onFinish={onFinish}
+                    autoComplete="off"
+                >
+                    <Row gutter={15}>
+                        <Form.Item<FieldType>
+                            labelCol={{ span: 24 }}
+                            label="_id"
+                            name="_id"
+                            hidden
+                        >
+                            <Input />
+                        </Form.Item>
+
+                        <Col span={12}>
+                            <Form.Item<FieldType>
+                                labelCol={{ span: 24 }}
+                                label="Tên sản phẩm"
+                                name="name"
+                                rules={[{ required: true, message: 'Vui lòng nhập tên hiển thị!' }]}
+                            >
+                                <Input />
+                            </Form.Item>
+                        </Col>
+
+                        <Col span={24}>
+                            <Form.Item<FieldType>
+                                labelCol={{ span: 24 }}
+                                label="Nội dung sản phẩm"
+                                name="mainText"
+                                rules={[{ required: true, message: 'Vui lòng nhập Nội dung sản phẩm' }]}
+                            >
+                                <ReactQuill theme="snow" modules={quillModules} />
+                            </Form.Item>
+                        </Col>
+
+                  
+                        
+                        <Col span={6}>
+                            <Form.Item<FieldType>
+                                labelCol={{ span: 24 }}
+                                label="Menu"
+                                name="menu"
+                                rules={[{ required: true, message: 'Vui lòng chọn Menu!' }]}
+                            >
+                                <Select
+                                    showSearch
+                                    allowClear
+                                    options={listMenu}
+                                />
+                            </Form.Item>
+                        </Col>
+                   
+
+                        <Col span={12}>
+                            <Form.Item<FieldType>
+                                labelCol={{ span: 24 }}
+                                label="Ảnh Thumbnail"
+                                name="image"
+                                rules={[{ required: true, message: 'Vui lòng upload image!' }]}
+
+                                //convert value from Upload => form
+                                valuePropName="fileList"
+                                getValueFromEvent={normFile}
+                            >
+                                <Upload
+                                    listType="picture-card"
+                                    className="avatar-uploader"
+                                    maxCount={1}
+                                    multiple={false}
+                                    customRequest={(options) => handleUploadFile(options, 'image')}
+                                    beforeUpload={beforeUpload}
+                                    onChange={(info) => handleChange(info, 'image')}
+                                    onPreview={handlePreview}
+                                    onRemove={(file) => handleRemove(file, 'image')}
+                                    fileList={fileListThumbnail}
+                                >
+                                    <div>
+                                        {loadingThumbnail ? <LoadingOutlined /> : <PlusOutlined />}
+                                        <div style={{ marginTop: 8 }}>Upload</div>
+                                    </div>
+                                </Upload>
+                            </Form.Item>
+
+                        </Col>
+                        
+                    </Row>
+                </Form>
+
+                {previewImage && (
+                    <Image
+                        wrapperStyle={{ display: 'none' }}
+                        preview={{
+                            visible: previewOpen,
+                            onVisibleChange: (visible) => setPreviewOpen(visible),
+                            afterOpenChange: (visible) => !visible && setPreviewImage(''),
+                        }}
+                        src={previewImage}
+                    />
+                )}
+            </Modal>
+        </>
+    );
+};
+
+export default UpdateNewspost;

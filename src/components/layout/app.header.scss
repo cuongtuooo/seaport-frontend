@@ -1,0 +1,144 @@
+.header-container {
+    .page-header {
+        display: grid;
+        grid-template-columns: 260px 1fr auto;
+        /* left | center | right */
+        align-items: center;
+        height: 64px;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 0 16px;
+        line-height: 1;
+        color: #0f172a;
+        gap: 12px;
+
+        &__top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        &__toggle {
+            display: none;
+            cursor: pointer;
+        }
+
+        &__menu {
+            display: flex;
+            justify-content: center;
+
+            &-inner {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                color: #0f172a;
+                font-weight: 600;
+                font-size: 14px;
+            }
+
+            .menu-item {
+                cursor: pointer;
+                padding: 6px 8px;
+                border-radius: 8px;
+                transition: .2s;
+                position: relative;
+
+                &:hover {
+                    background: #f5f7fb;
+                }
+
+                &+.menu-item {
+                    /* gạch dọc mảnh giữa các item như ảnh */
+                    margin-left: 6px;
+                }
+            }
+        }
+
+        &__actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .page-header__logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .logo {
+            color: #1f4db6;
+            cursor: pointer;
+            display: block;
+            font-weight: 800;
+            letter-spacing: .4px;
+
+            .icon-react {
+                font-size: 30px;
+                position: relative;
+                top: 6px;
+                margin-right: 6px;
+
+                &.rotate {
+                    animation: spin 10s linear infinite;
+                }
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+        }
+
+        .navigation {
+            display: block;
+            height: auto;
+
+            &__item {
+                display: inline-block;
+                opacity: .9;
+
+                &:hover {
+                    opacity: 1;
+                    cursor: pointer;
+                }
+            }
+        }
+    }
+
+    /* CTA pill */
+    .cta-pill {
+        background: #0f2a67;
+        border: none;
+        border-radius: 9999px;
+        height: 40px;
+        padding: 0 18px;
+        font-weight: 800;
+        letter-spacing: .4px;
+    }
+
+    /* Mobile */
+    @media (max-width: 900px) {
+        .page-header {
+            grid-template-columns: 1fr auto;
+
+            /* left + right, menu ẩn */
+            &__menu {
+                display: none;
+            }
+
+            &__toggle {
+                display: block;
+                font-size: 22px;
+            }
+        }
+    }
+
+    @media (max-width: 600px) {
+        .logo {
+            display: none;
+        }
+    }
+}
